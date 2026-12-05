@@ -243,6 +243,9 @@ const lightboxStyles = `
         z-index: 10000;
         opacity: 0;
         transition: opacity 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     
     .lightbox-overlay {
@@ -256,47 +259,58 @@ const lightboxStyles = `
     }
     
     .lightbox-content {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%) scale(0.9);
-        max-width: 90%;
+        position: relative;
+        width: auto;
+        max-width: 90vw;
         max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10001;
+        transform: scale(0.9);
         transition: transform 0.3s ease;
     }
     
     .lightbox-content img {
-        max-width: 100%;
-        max-height: 80vh;
+        width: auto;
+        height: auto;
+        max-width: 90vw;
+        max-height: 85vh;
         object-fit: contain;
         border-radius: 10px;
         transition: opacity 0.2s ease;
+        display: block;
     }
     
     .lightbox-close {
-        position: absolute;
-        top: -50px;
-        right: 0;
-        background: none;
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: rgba(139, 69, 19, 0.9);
         border: none;
         color: white;
-        font-size: 36px;
+        font-size: 30px;
         cursor: pointer;
         width: 50px;
         height: 50px;
+        border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: transform 0.3s ease;
+        transition: all 0.3s ease;
+        z-index: 10002;
+        backdrop-filter: blur(10px);
     }
     
     .lightbox-close:hover {
-        transform: rotate(90deg);
+        transform: rotate(90deg) scale(1.1);
+        background: rgba(139, 69, 19, 1);
     }
     
     .lightbox-prev,
     .lightbox-next {
-        position: absolute;
+        position: fixed;
         top: 50%;
         transform: translateY(-50%);
         background: rgba(255, 255, 255, 0.1);
@@ -312,14 +326,15 @@ const lightboxStyles = `
         justify-content: center;
         transition: all 0.3s ease;
         backdrop-filter: blur(10px);
+        z-index: 10002;
     }
     
     .lightbox-prev {
-        left: -70px;
+        left: 30px;
     }
     
     .lightbox-next {
-        right: -70px;
+        right: 30px;
     }
     
     .lightbox-prev:hover,
@@ -332,20 +347,43 @@ const lightboxStyles = `
         color: white;
         text-align: center;
         margin-top: 20px;
-        font-size: 20px;
+        font-size: 18px;
         font-weight: 500;
+        max-width: 90vw;
+        padding: 0 20px;
     }
     
     @media (max-width: 768px) {
+        .lightbox-content img {
+            max-width: 95vw;
+            max-height: 80vh;
+        }
+        
         .lightbox-prev {
             left: 10px;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
         }
+        
         .lightbox-next {
             right: 10px;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
         }
+        
         .lightbox-close {
             top: 10px;
             right: 10px;
+            width: 40px;
+            height: 40px;
+            font-size: 24px;
+        }
+        
+        .lightbox-caption {
+            font-size: 16px;
+            margin-top: 15px;
         }
     }
 `;
@@ -399,7 +437,7 @@ const heroObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
             const statNumbers = document.querySelectorAll('.stat-number');
-            const targets = [35, 50, 100, 10000];
+            const targets = [35, 100, 100, 10000];
             
             statNumbers.forEach((stat, index) => {
                 animateCounter(stat, targets[index]);
@@ -670,3 +708,243 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
+
+
+// ===================================
+// Certificate Achievements Section
+// ===================================
+
+// Certificate Filter Functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const certificateCards = document.querySelectorAll('.certificate-card');
+    const visibleCountElement = document.getElementById('visibleCount');
+
+    // Filter certificates by year
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Remove active class from all buttons
+            filterBtns.forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            this.classList.add('active');
+
+            const filterYear = this.getAttribute('data-year');
+            let visibleCount = 0;
+
+            certificateCards.forEach(card => {
+                const cardYear = card.getAttribute('data-year');
+                
+                if (filterYear === 'all') {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else if (cardYear === filterYear) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            // Update visible count
+            if (visibleCountElement) {
+                visibleCountElement.textContent = visibleCount;
+            }
+
+            // Re-trigger AOS animations for visible cards
+            if (typeof AOS !== 'undefined') {
+                AOS.refresh();
+            }
+        });
+    });
+});
+
+// PDF Viewer Functionality
+let currentZoom = 100;
+let currentFilePath = '';
+
+function openPDF(pdfPath) {
+    const modal = document.getElementById('certificateModal');
+    const modalBody = document.getElementById('modalBody');
+    const modalTitle = document.getElementById('modalTitle');
+    const downloadBtn = document.getElementById('downloadBtn');
+    
+    if (!modal || !modalBody) return;
+
+    // Show modal
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    // Store current file path for download
+    currentFilePath = pdfPath;
+
+    // Extract title from path
+    const fileName = pdfPath.split('/').pop().replace('.pdf', '');
+    modalTitle.textContent = fileName;
+
+    // Show loading spinner
+    modalBody.innerHTML = `
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading certificate...</p>
+        </div>
+    `;
+
+    // Load PDF in iframe using browser's native PDF viewer
+    setTimeout(() => {
+        modalBody.innerHTML = `<iframe src="${pdfPath}" title="${fileName}"></iframe>`;
+    }, 500);
+
+    // Setup download button
+    if (downloadBtn) {
+        downloadBtn.onclick = function() {
+            const link = document.createElement('a');
+            link.href = pdfPath;
+            link.download = fileName;
+            link.click();
+        };
+    }
+
+    // Reset zoom
+    currentZoom = 100;
+    updateZoomDisplay();
+}
+
+function openImage(imagePath) {
+    const modal = document.getElementById('certificateModal');
+    const modalBody = document.getElementById('modalBody');
+    const modalTitle = document.getElementById('modalTitle');
+    const downloadBtn = document.getElementById('downloadBtn');
+    
+    if (!modal || !modalBody) return;
+
+    // Show modal
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    // Store current file path for download
+    currentFilePath = imagePath;
+
+    // Extract title from path
+    const fileName = imagePath.split('/').pop();
+    modalTitle.textContent = fileName.replace(/\.(jpg|jpeg|png|JPG|JPEG|PNG)/, '');
+
+    // Show loading spinner
+    modalBody.innerHTML = `
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading certificate...</p>
+        </div>
+    `;
+
+    // Load image
+    setTimeout(() => {
+        modalBody.innerHTML = `<img src="${imagePath}" alt="${fileName}" id="modalImage">`;
+        
+        // Setup zoom functionality for images
+        setupImageZoom();
+    }, 300);
+
+    // Setup download button
+    if (downloadBtn) {
+        downloadBtn.onclick = function() {
+            const link = document.createElement('a');
+            link.href = imagePath;
+            link.download = fileName;
+            link.click();
+        };
+    }
+
+    // Reset zoom
+    currentZoom = 100;
+    updateZoomDisplay();
+}
+
+function closeModal() {
+    const modal = document.getElementById('certificateModal');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+        
+        // Clear modal content
+        const modalBody = document.getElementById('modalBody');
+        if (modalBody) {
+            modalBody.innerHTML = '';
+        }
+
+        // Reset zoom
+        currentZoom = 100;
+        updateZoomDisplay();
+    }
+}
+
+function setupImageZoom() {
+    const zoomInBtn = document.getElementById('zoomIn');
+    const zoomOutBtn = document.getElementById('zoomOut');
+    const modalImage = document.getElementById('modalImage');
+
+    if (zoomInBtn && modalImage) {
+        zoomInBtn.onclick = function() {
+            if (currentZoom < 300) {
+                currentZoom += 25;
+                modalImage.style.transform = `scale(${currentZoom / 100})`;
+                updateZoomDisplay();
+            }
+        };
+    }
+
+    if (zoomOutBtn && modalImage) {
+        zoomOutBtn.onclick = function() {
+            if (currentZoom > 50) {
+                currentZoom -= 25;
+                modalImage.style.transform = `scale(${currentZoom / 100})`;
+                updateZoomDisplay();
+            }
+        };
+    }
+}
+
+function updateZoomDisplay() {
+    const zoomLevel = document.getElementById('zoomLevel');
+    if (zoomLevel) {
+        zoomLevel.textContent = currentZoom + '%';
+    }
+}
+
+// Close modal on ESC key press
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal();
+    }
+});
+
+// Prevent body scroll when modal is open
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('certificateModal');
+    if (modal) {
+        modal.addEventListener('wheel', function(e) {
+            if (e.target === modal || e.target.classList.contains('modal-overlay')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    }
+});
+
+// Add smooth scroll behavior for certificates navigation link
+document.addEventListener('DOMContentLoaded', function() {
+    const navLinks = document.querySelectorAll('a[href="#certificates"]');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const certificatesSection = document.getElementById('certificates');
+            if (certificatesSection) {
+                certificatesSection.scrollIntoView({ behavior: 'smooth' });
+                
+                // Update active nav link
+                document.querySelectorAll('.nav-link').forEach(navLink => {
+                    navLink.classList.remove('active');
+                });
+                this.classList.add('active');
+            }
+        });
+    });
+});
